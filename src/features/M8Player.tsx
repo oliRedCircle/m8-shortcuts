@@ -1,6 +1,7 @@
 import { css } from '@linaria/core'
 import { type FC, useEffect, useRef, useState } from 'react'
 import { style } from '../app/style/style'
+import { CopyLinkButton } from '../components/CopyLinkButton'
 import type { GridZone } from '../data/schema'
 
 const containerClass = css`
@@ -619,6 +620,7 @@ const SvgComponent: FC<{
           }}
         />
       </svg>
+      <CopyLinkButton />
       <p className="description">{description}</p>
     </div>
   )

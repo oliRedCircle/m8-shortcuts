@@ -6,11 +6,14 @@ import { HashRouter } from 'react-router-dom'
 import { App } from './App.tsx'
 import { DebugMenu, DebugPortalContextProvider } from './components/DebugMenu.tsx'
 import { SdkProvider } from './contexts/SdkContext.tsx'
+import { openShareLink } from './shareLink.ts'
 
 const element = document.getElementById('root')
 if (!element) {
   throw new Error('Application error.')
 }
+
+openShareLink()
 
 createRoot(element).render(
   <StrictMode>
