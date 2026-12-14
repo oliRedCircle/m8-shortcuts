@@ -1,5 +1,5 @@
 import { css, cx } from '@linaria/core'
-import { type FC, useMemo } from 'react'
+import { type FC, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fragments } from '../app/style/fragments'
 import { columnCategoryClass, columnClass } from '../app/style/selectionColumn'
@@ -7,6 +7,7 @@ import { style } from '../app/style/style'
 import type { Category, ScreenData } from '../data/schema'
 import { useDataset } from '../hooks/useDataset'
 import { useAppParams, useAppQuery } from './useAppParams'
+import { useScrollToEntry } from './useScrollToEntry'
 
 const entryClass = css`
   cursor: pointer;
@@ -79,6 +80,8 @@ const ScreenCategory: FC<{ category: Category; screens: ScreenData[] }> = ({ cat
 
 export const ScreenSelection: FC = () => {
   const { data, helper } = useDataset()
+  const listRef = useRef<HTMLDivElement>(null)
+  useScrollToEntry(listRef)
   const grouped = useMemo(() => {
     if (!data || !helper) return [] as { category: Category; screens: ScreenData[] }[]
     return helper.screenCategories.map((cat) => ({
@@ -89,7 +92,7 @@ export const ScreenSelection: FC = () => {
 
   return (
     <div className={columnClass}>
-      <div className="content">
+      <div className="content" ref={listRef}>
         <div className="sticky-fill" />
         {grouped.map((g) => (
           <ScreenCategory key={g.category.id} category={g.category} screens={g.screens} />

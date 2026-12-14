@@ -1,5 +1,5 @@
 import { css, cx } from '@linaria/core'
-import { type FC, type RefObject, useEffect, useMemo, useRef } from 'react'
+import { type FC, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { columnCategoryClass, columnClass } from '../app/style/selectionColumn'
 import { fragments } from '../app/style/fragments'
@@ -11,6 +11,7 @@ import type { Key } from '../components/Keypress'
 import { KeyCombo } from '../components/KeyCombo'
 import { useAppParams, useAppQuery } from './useAppParams'
 import { useSdkContext } from '../contexts/SdkContext'
+import { useScrollToEntry } from './useScrollToEntry'
 
 const entryClass = css`
   cursor: pointer;
@@ -268,51 +269,13 @@ export const ActivityCategory: FC<{ screen: ScreenData; category: Category; acti
   )
 }
 
-// An entry this far inside the visible list is left where it is (share of the list height)
-const SCROLL_EDGE = 0.2
-
-// Brings an entry near an edge, or out of sight, to the middle of the list. The entry under the
-// pointer stays put, so that clicking one does not move it away.
-const bringToMiddle = (list: HTMLElement, entry: HTMLElement) => {
-  if (entry.matches(':hover')) return
-  const box = list.getBoundingClientRect()
-  const top = Math.max(box.top, 0)
-  const bottom = Math.min(box.bottom, window.innerHeight)
-  const edge = (bottom - top) * SCROLL_EDGE
-  const rect = entry.getBoundingClientRect()
-  if (rect.top >= top + edge && rect.bottom <= bottom - edge) return
-  entry.scrollIntoView({ block: 'center', behavior: 'smooth' })
-}
-
-// Keeps the shortcut of interest in the middle part of the list: the ones the M8 cursor has just lit up (the most specific
-// first), else the selected one when the selection changes.
-const useScrollToShortcut = (listRef: RefObject<HTMLDivElement | null>) => {
-  const seen = useRef<{ active: Element | null; lit: Set<Element> }>({ active: null, lit: new Set() })
-
-  // No dependency list: it reads the rendered entries, and does nothing unless they changed
-  useEffect(() => {
-    const list = listRef.current
-    if (!list) return
-    const selectionMode = document.documentElement.dataset.selectionMode === 'true'
-    const lit = [...list.querySelectorAll<HTMLElement>(selectionMode ? '.entry.cursor-zone' : '.entry.cursor-zone:not(.has-sm)')]
-    const active = list.querySelector<HTMLElement>('.entry.active')
-
-    const added = lit.filter((entry) => !seen.current.lit.has(entry))
-    const [mostSpecific] = added.sort((a, b) => Number(b.dataset.level) - Number(a.dataset.level))
-    const target = mostSpecific ?? (active !== seen.current.active ? active : null)
-
-    seen.current = { active, lit: new Set(lit) }
-    if (target) bringToMiddle(list, target)
-  })
-}
-
 export const ActivitySelection: FC = () => {
   const { screen, activity } = useAppParams()
   const { key, levels, mode: modeQuery } = useAppQuery()
   const { helper } = useDataset()
   const { cursorPos } = useSdkContext()
   const listRef = useRef<HTMLDivElement>(null)
-  useScrollToShortcut(listRef)
+  useScrollToEntry(listRef)
 
   const usedScreen = useMemo(() => helper?.resolveScreen(screen), [helper, screen])
 
