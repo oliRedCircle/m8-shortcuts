@@ -198,7 +198,7 @@ export const Timeline: FC<TimelineProps> = ({ keys, beatWidth = 24 }) => {
         <div className={timelineClass}>
             <svg width={beatWidth} height={totalHeight} style={{ display: 'block' }}>
                 {rectangles.map((rect) => (
-                    <g key={rect.key}>
+                    <g key={`${rect.key}-${rect.x}-${rect.y}`}>
                         <rect
                             x={rect.x}
                             y={rect.y}

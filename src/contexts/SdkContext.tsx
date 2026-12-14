@@ -49,10 +49,11 @@ const setSdkSelectionMode = (active: boolean) => {
   else delete document.documentElement.dataset.selectionMode
 }
 
-// Sets/clears the data-sdk-connected attribute on <html> to distinguish connected vs disconnected.
-const setSdkConnected = (connected: boolean) => {
-  if (connected) document.documentElement.dataset.sdkConnected = 'true'
-  else delete document.documentElement.dataset.sdkConnected
+// Sets/clears the data-sdk-cursor attribute on <html>: shortcuts are only dimmed by cursor position
+// while there is one. A yam8d host without an M8 has none.
+const setSdkCursor = (known: boolean) => {
+  if (known) document.documentElement.dataset.sdkCursor = 'true'
+  else delete document.documentElement.dataset.sdkCursor
 }
 
 export const SdkProvider: FC<{ children: ReactNode }> = ({ children }) => {
@@ -64,7 +65,8 @@ export const SdkProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   useEffect(() => {
     let cancelled = false
-    const { client, connect } = createM8ClientSync({ debug: false })
+    // autoConnect: false keeps a standalone tab from reopening an M8 the page was granted before
+    const { client, connect } = createM8ClientSync({ debug: false, autoConnect: false })
     clientRef.current = client
 
     const timeout = new Promise<never>((_, reject) =>
@@ -73,7 +75,8 @@ export const SdkProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
     Promise.race([connect(), timeout])
       .then(() => {
-        if (cancelled) return
+        // Standalone, connect() resolves with no device behind it: stay on the URL fallback
+        if (cancelled || !client.isConnected) return
 
         const initialView = client.state.viewName
         const initialCursor = client.state.cursorPos
@@ -84,7 +87,6 @@ export const SdkProvider: FC<{ children: ReactNode }> = ({ children }) => {
         const initialRectOffset = toNumber(client.state.systemInfo?.rectOffset, 0)
         setState({ isConnected: true, sdkViewName: initialView, cursorPos: initialCursor, cursorRect: initialRect, screenWidth: initialScreenW, screenHeight: initialScreenH, rectOffset: initialRectOffset })
         setSdkSelectionMode(initialSelection)
-        setSdkConnected(true)
 
         const unsubView = client.onViewChange((viewName) => {
           if (cancelled) return
@@ -154,13 +156,16 @@ export const SdkProvider: FC<{ children: ReactNode }> = ({ children }) => {
       cancelled = true
       setSdkKey('')
       setSdkSelectionMode(false)
-      setSdkConnected(false)
+      setSdkCursor(false)
       for (const unsub of unsubsRef.current) unsub()
       unsubsRef.current = []
       clientRef.current?.disconnect()
       clientRef.current = null
     }
   }, [])
+
+  const hasCursor = state.cursorPos !== null
+  useEffect(() => setSdkCursor(hasCursor), [hasCursor])
 
   return <SdkContext value={state}>{children}</SdkContext>
 }

@@ -91,13 +91,13 @@ const entryClass = css`
      Active = cursor in zone AND (not SM-gated OR selection mode on).
      Otherwise inactive (dimmed). Colored (keycolor) highlight below is
      reserved for pressed keys only. */
-  :root[data-sdk-connected="true"] & {
+  :root[data-sdk-cursor="true"] & {
     opacity: 0.3;
   }
-  :root[data-sdk-connected="true"] &.cursor-zone:not(.has-sm) {
+  :root[data-sdk-cursor="true"] &.cursor-zone:not(.has-sm) {
     opacity: 1;
   }
-  :root[data-sdk-connected="true"][data-selection-mode="true"] &.cursor-zone.has-sm {
+  :root[data-sdk-cursor="true"][data-selection-mode="true"] &.cursor-zone.has-sm {
     opacity: 1;
   }
 
