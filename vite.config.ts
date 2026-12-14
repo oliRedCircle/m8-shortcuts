@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import wyw from '@wyw-in-js/vite'
 import { defineConfig, type Plugin, searchForWorkspaceRoot } from 'vite'
 import checker from 'vite-plugin-checker'
+import { sharePages } from './scripts/sharePages'
 
 const fixSourceMaps = (): Plugin => {
   let interval: ReturnType<typeof setInterval> | null = null
@@ -65,6 +66,7 @@ export default defineConfig({
     react(),
     checker({ overlay: { initialIsOpen: false, position: 'br' }, typescript: true, biome: { command: 'lint' } }),
     fixSourceMaps(),
+    sharePages(),
     //mkcert()
   ],
   build: {
