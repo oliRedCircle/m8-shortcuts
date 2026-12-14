@@ -1,5 +1,5 @@
 import { css, cx } from '@linaria/core'
-import { type FC, useMemo } from 'react'
+import { type FC, type RefObject, useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { columnCategoryClass, columnClass } from '../app/style/selectionColumn'
 import { fragments } from '../app/style/fragments'
@@ -215,6 +215,7 @@ const ActivityEntry: FC<{ activity: ResolvedActivity; screen: ScreenData; highli
         matchedKey && `keycolor-${matchedKey}`,
         params.screen === screen.id && routedActivityId === activity.id && 'active',
       )}
+      data-level={level}
       onClick={(evt) => {
         evt.stopPropagation()
         const effectiveMode = modeQuery ?? params.mode ?? 'full'
@@ -267,11 +268,51 @@ export const ActivityCategory: FC<{ screen: ScreenData; category: Category; acti
   )
 }
 
+// An entry this far inside the visible list is left where it is (share of the list height)
+const SCROLL_EDGE = 0.2
+
+// Brings an entry near an edge, or out of sight, to the middle of the list. The entry under the
+// pointer stays put, so that clicking one does not move it away.
+const bringToMiddle = (list: HTMLElement, entry: HTMLElement) => {
+  if (entry.matches(':hover')) return
+  const box = list.getBoundingClientRect()
+  const top = Math.max(box.top, 0)
+  const bottom = Math.min(box.bottom, window.innerHeight)
+  const edge = (bottom - top) * SCROLL_EDGE
+  const rect = entry.getBoundingClientRect()
+  if (rect.top >= top + edge && rect.bottom <= bottom - edge) return
+  entry.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
+// Keeps the shortcut of interest in the middle part of the list: the ones the M8 cursor has just lit up (the most specific
+// first), else the selected one when the selection changes.
+const useScrollToShortcut = (listRef: RefObject<HTMLDivElement | null>) => {
+  const seen = useRef<{ active: Element | null; lit: Set<Element> }>({ active: null, lit: new Set() })
+
+  // No dependency list: it reads the rendered entries, and does nothing unless they changed
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const selectionMode = document.documentElement.dataset.selectionMode === 'true'
+    const lit = [...list.querySelectorAll<HTMLElement>(selectionMode ? '.entry.cursor-zone' : '.entry.cursor-zone:not(.has-sm)')]
+    const active = list.querySelector<HTMLElement>('.entry.active')
+
+    const added = lit.filter((entry) => !seen.current.lit.has(entry))
+    const [mostSpecific] = added.sort((a, b) => Number(b.dataset.level) - Number(a.dataset.level))
+    const target = mostSpecific ?? (active !== seen.current.active ? active : null)
+
+    seen.current = { active, lit: new Set(lit) }
+    if (target) bringToMiddle(list, target)
+  })
+}
+
 export const ActivitySelection: FC = () => {
   const { screen, activity } = useAppParams()
   const { key, levels, mode: modeQuery } = useAppQuery()
   const { helper } = useDataset()
   const { cursorPos } = useSdkContext()
+  const listRef = useRef<HTMLDivElement>(null)
+  useScrollToShortcut(listRef)
 
   const usedScreen = useMemo(() => helper?.resolveScreen(screen), [helper, screen])
 
@@ -281,7 +322,7 @@ export const ActivitySelection: FC = () => {
 
   return (
     <div className={columnClass}>
-      <div className="content">
+      <div className="content" ref={listRef}>
         <div className="sticky-fill" />
         {usedScreen && categories.map((cat) => {
           const acts = allActivities.filter((a) => a.categoryIds.includes(cat.id))
